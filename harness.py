@@ -30,6 +30,7 @@ END = "# END engineering-harness v0.1"
 GUIDE = """Read .harness/WORKFLOW.md when implementing or planning work; do not load it for unrelated questions.
 Separate product scope from risk. For meaningful change, use the local harness task CLI and keep its phase current.
 Use the existing project docs as source of truth. Ask about product behavior, not technical naming.
+Before the first implementation or after relevant instruction changes, follow the compatibility review in .harness/WORKFLOW.md.
 Product approval is not release approval. No production writes, deployment, secret access or protected CI edits.
 Select necessary behavior tests by actual risk. No mandatory test count or blanket test matrix.
 Run meaningful checks via `python .harness/harness.py run --kind <kind> -- <actual command>`.
@@ -110,6 +111,45 @@ def check_categories(s, fp=None):
     # 'test' aggregate matched by any actual declared test category.
     if successful.intersection(policy()["test_kinds"]): successful.add("test")
     return sorted(req-successful),sorted(successful)
+def instruction_fingerprint():
+    # Small set of instruction/config files, not the product repository or raw logs.
+    paths = set()
+    for name in ("AGENTS.md", "CLAUDE.md", "CONTEXT.md", ".harness/WORKFLOW.md",
+                 ".harness/policy.json", ".codex/config.toml", ".codex/hooks.json",
+                 ".claude/settings.json"):
+        paths.add(PROJECT / name)
+    for folder in (".agents/skills", ".claude/skills", ".claude/rules"):
+        base = PROJECT / folder
+        if base.is_dir() and not base.is_symlink():
+            paths.update(base.glob("**/*.md"))
+    # Git-visible nested instruction files, without reading unrelated sources.
+    for raw in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0"):
+        if raw and Path(os.fsdecode(raw)).name in ("AGENTS.md", "CLAUDE.md", "CONTEXT.md"):
+            paths.add(PROJECT / os.fsdecode(raw))
+    digest = hashlib.sha256()
+    sources = []
+    for path in sorted(paths):
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(PROJECT):
+            continue
+        name = path.relative_to(PROJECT).as_posix()
+        digest.update(name.encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+        sources.append(name)
+    return digest.hexdigest(), sources
+
+def compatibility_status():
+    fp, sources = instruction_fingerprint()
+    reviewed = load(LOCAL / "compatibility.json", {})
+    return {"status": "current" if reviewed.get("fingerprint") == fp else "review_required",
+            "fingerprint": fp, "sources": sources, "reviewed_at": reviewed.get("at")}
+
+def compatibility_notice():
+    if compatibility_status()["status"] == "review_required":
+        return (" Existing-project compatibility review required before implementation. Read the "
+                "compatibility section in .harness/WORKFLOW.md and review relevant conflicting instructions. "
+                "Record the actual review using compatibility --record --note; do not infer consent.")
+    return ""
+
 def context():
     s=state()
     if not s: return "Engineering harness active. Read AGENTS.md and .harness/WORKFLOW.md as needed."
@@ -183,7 +223,12 @@ def handle_hook(runtime,payload):
             event("GuardDenied",**row)
             return {"hookSpecificOutput":{"hookEventName":name,"permissionDecision":"deny","permissionDecisionReason":reason}}
     if name in ("SessionStart","UserPromptSubmit","SubagentStart"):
-        return hook_output(runtime,name,context())
+        message = context()
+        if name == "SessionStart":
+            message += compatibility_notice()
+        elif name == "UserPromptSubmit" and not (LOCAL / "compatibility.json").exists():
+            message += " First-time compatibility review pending; see .harness/WORKFLOW.md before implementation."
+        return hook_output(runtime,name,message)
     if name=="PreCompact":
         save(LOCAL/"checkpoint.json",{"at":now(),"state":state(),"decisions":rows(LOCAL/"decisions.jsonl")[-10:],
              "note":"Mechanical snapshot only; agent must persist semantic decisions immediately."})
@@ -342,6 +387,7 @@ def main():
     ch=sub.add_parser("checkpoint");ch.add_argument("--kind",choices=["product","decision","release","retro"],required=True);ch.add_argument("--note",required=True)
     r=sub.add_parser("run");r.add_argument("--kind",required=True);r.add_argument("command",nargs=argparse.REMAINDER)
     sub.add_parser("status");sub.add_parser("verify");sub.add_parser("release-check");sub.add_parser("stats")
+    co=sub.add_parser("compatibility");co.add_argument("--record",action="store_true");co.add_argument("--note",default="")
     a=p.parse_args()
     if a.cmd=="install": install(a.project,a.runtime);return 0
     if a.cmd=="hook":
@@ -363,6 +409,15 @@ def main():
         # release note not sufficient authorization to execute deployment.
         print("Checkpoint recorded. Actual user approval must exist in conversation.");return 0
     if a.cmd=="run": return do_run(a)
+    if a.cmd=="compatibility":
+        result=compatibility_status()
+        if a.record:
+            if not a.note.strip(): raise ValueError("Record actual reviewed rules and any unresolved conflicts.")
+            save(LOCAL/"compatibility.json",{"at":now(),"fingerprint":result["fingerprint"],
+                 "sources":result["sources"],"note":scrub(a.note)})
+            event("CompatibilityReviewed")
+            result=compatibility_status()
+        print(json.dumps(result,ensure_ascii=False,indent=2));return 0
     if a.cmd=="status": print(json.dumps(state(),ensure_ascii=False,indent=2));return 0
     if a.cmd=="stats":
         print(json.dumps([load(x) for x in sorted((LOCAL/"sessions").glob("*.json"))],indent=2));return 0
