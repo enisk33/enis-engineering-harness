@@ -6,7 +6,7 @@ Engineering Harness helps small teams turn product requirements into working, ve
 
 It combines product discovery, risk-adaptive engineering, persistent project context, and lifecycle hooks. The goal is to make AI-assisted development easier to trust through observable behavior and fresh verification evidence — not simply more generated code.
 
-> **v0.1 — experimental.** The local harness passes 11 automated checks. Live Codex and Claude Code integration and a real product pilot are still pending.
+> **v0.1 — experimental.** The local harness passes 12 automated checks. Live Codex and Claude Code integration and a real product pilot are still pending.
 
 ## The problem
 
@@ -63,6 +63,8 @@ python ../engineering-harness/harness.py install --project . --runtime codex
 For Claude Code, use `--runtime claude`; for both, use `--runtime both`. On Windows, use `py -3` if necessary.
 
 The installer merges lifecycle hooks with existing runtime settings, adds a short guidance block to the relevant instruction files, and copies local workflow assets without overwriting conflicting harness files. Review the generated changes and trust the hooks in your client before running them. Hook commands use machine-local interpreter paths, so rerun the installer in a new checkout.
+
+For an existing project, run `python .harness/harness.py compatibility` and ask the agent to review existing repo instructions, product context, ADRs and relevant skills before its first implementation. The agent records its actual review locally using `compatibility --record --note "..."`. SessionStart checks the instruction fingerprint and reminds the agent if review is missing or stale; this is not an automated semantic conflict detector. Project architecture and business rules are preserved, and material contradictions are escalated rather than silently overwritten.
 
 Then open your coding agent in the product repo and describe the work naturally. The agent follows the workflow through the installed instructions and skills.
 
@@ -130,7 +132,7 @@ Run from this repository:
 python -m unittest discover -s tests -v
 ```
 
-The current baseline is **11 passing tests**, including installer preservation and idempotence, stale-evidence invalidation, failed-check handling, bounded continuation, product approval, and representative guardrail decisions. These tests exercise local Python/Git behavior and simulated hook payloads; they do not establish live agent compatibility or the quality of another application's tests.
+The current baseline is **12 passing tests**, including compatibility review freshness, installer preservation and idempotence, stale-evidence invalidation, failed-check handling, bounded continuation, product approval, and representative guardrail decisions. These tests exercise local Python/Git behavior and simulated hook payloads; they do not establish live agent compatibility or the quality of another application's tests.
 
 See [TEST-REPORT.md](TEST-REPORT.md) for the exact scope.
 
