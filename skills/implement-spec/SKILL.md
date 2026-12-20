@@ -50,7 +50,10 @@ paths/contracts; preserve user work, no destructive reset or automatic force-pus
 
 ## Finish
 
-Check all relevant tickets against the original spec, verify the integrated result, close only
+Check all relevant tickets against the original spec. After substantive multi-ticket integration,
+run build and the project's existing full automated regression suite against the integrated revision
+in a safe test environment; targeted per-ticket green checks are not sufficient. Verify the configured
+CI result separately if a PR/merge is authorized. Missing/failed checks remain unverified. Close only
 genuinely verified ticket work and update Turkish acceptance/evidence descriptions by default.
 Independent reviewer checks the integrated diff and critical rules; QA exercises relevant real
 user flows when supported. Return a short report of implemented tickets, integration conflicts
