@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "default_profile": "postgres-first",
+  "stop_max_retries": 2,
+  "capture_prompt_text": false,
+  "protected_paths": [".github/workflows/", ".harness/harness.py", ".harness/policy.json", ".claude/settings", ".codex/hooks.json"],
+  "risk": {
+    "R0": "cosmetic",
+    "R1": "bounded low impact",
+    "R2": "ordinary persistence",
+    "R3": "business invariant, race, atomicity, critical external side effect or recovery",
+    "R4": "authentication, isolation, financial or irreversible data risk"
+  },
+  "minimum_checks": {"R0": [], "R1": [], "R2": ["test"], "R3": ["test"], "R4": ["test"]},
+  "test_kinds": ["test","unit","integration","concurrency","rollback","idempotency","e2e","recovery"],
+  "blocked_patterns": [
+    "(?i)\\b(?:railway|vercel|flyctl|heroku|kubectl|terraform)\\s+(?:up|deploy|apply|destroy|run|exec|delete|scale)\\b",
+    "(?i)\\b(?:production|prod)\\b.{0,100}\\b(?:migrat\\w*|deploy|database|secret\\w*|psql|drop|truncate)\\b",
+    "(?i)\\b(?:migrat\\w*|deploy|database|secret\\w*|psql|drop|truncate)\\b.{0,100}\\b(?:production|prod)\\b",
+    "(?i)\\b(?:printenv|env)\\s*(?:$|[|;])",
+    "(?i)\\b(?:cat|type|Get-Content)\\b[^\\n]*(?:\\.env\\.prod|\\.env\\.production|production[._-]secrets)",
+    "(?i)\\bgit\\s+push\\b"
+  ]
+}
