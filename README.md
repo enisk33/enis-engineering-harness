@@ -50,7 +50,7 @@ The full workflow is reserved for meaningful or risky changes. A copy edit does 
 
 ## Quick start
 
-Requires **Python 3.10+** and **Git**, plus the normal tooling for your product. The harness itself does not require a running service, Redis, RabbitMQ, or Docker. **Docker is fully compatible with product projects**: keep using your project's existing Docker/Compose configuration and documented test commands.
+Requires **Python 3.10+** and **Git**, plus the normal tooling for your product. The harness itself does not require a running service, Redis, RabbitMQ, or Docker. **Docker-based product projects are supported by the workflow**: keep using your project's existing Docker/Compose configuration and documented test commands.
 
 Clone the harness beside an existing, preferably disposable, Git project:
 
@@ -154,4 +154,4 @@ External tools are not installed or executed automatically. The [UPSTREAM.md](UP
 
 Built for pragmatic AI-assisted software engineering: rapid product validation, modest infrastructure, and correctness demonstrated through evidence.
 
-Türkçe süreç dokümanı ve kaynaklar: [WORKFLOW.md](WORKFLOW.md), [UPSTREAM.md](UPSTREAM.md).
+Süreç dokümanı ve referanslar (İngilizce): [WORKFLOW.md](WORKFLOW.md), [UPSTREAM.md](UPSTREAM.md).
