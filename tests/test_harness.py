@@ -99,6 +99,23 @@ class HarnessTests(unittest.TestCase):
         report=json.loads(next((self.local/"sessions").glob("*.json")).read_text())
         self.assertEqual(report["events"]["SubagentStart"],1)
         self.assertIsNone(report["token_usage"])
+    def test_compatibility_review_records_and_detects_instruction_changes(self):
+        msg=self.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("compatibility review required",msg)
+        status=json.loads(self.cli("compatibility").stdout)
+        self.assertEqual(status["status"],"review_required")
+        original=(self.repo/"AGENTS.md").read_text()
+        self.cli("compatibility","--record",ok=False)
+        self.cli("compatibility","--record","--note","Reviewed project guidance; preserve existing stack.")
+        self.assertEqual(json.loads(self.cli("compatibility").stdout)["status"],"current")
+        msg=self.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
+        self.assertNotIn("compatibility review required",msg)
+        (self.repo/"app.txt").write_text("ordinary product code change")
+        self.assertEqual(json.loads(self.cli("compatibility").stdout)["status"],"current")
+        (self.repo/"AGENTS.md").write_text(original+"\nNew project rule.\n")
+        self.assertEqual(json.loads(self.cli("compatibility").stdout)["status"],"review_required")
+        msg=self.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("compatibility review required",msg)
     def test_trivial_task_no_mandatory_test(self):
         self.task("S0","R0")
         self.cli("task","complete")
