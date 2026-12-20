@@ -1,102 +1,157 @@
-# Engineering Harness v0.1
+# Engineering Harness
 
-Küçük ekipler için ürün odaklı, correctness-first, risk-adaptive agent çalışma sistemi.
-Dot, LangGraph, Redis, RabbitMQ, ayrı orchestration backend veya Docker gerektirmez.
-Python 3.10+ ve Git yeterli; ürünün normal araçları ayrıca gerekir.
+**A lightweight, correctness-first workflow for AI coding agents.**
 
-## Kurulum (önce deneme reposunda)
+Engineering Harness helps small teams turn product requirements into working, verifiable software without treating every change like a large-scale system design exercise.
 
-Harness reposunu klonla veya kaynak arşivini aç. Ürün reposunun kökünde:
+It combines product discovery, risk-adaptive engineering, persistent project context, and lifecycle hooks. The goal is to make AI-assisted development easier to trust through observable behavior and fresh verification evidence — not simply more generated code.
 
-    python /path/to/engineering-harness/harness.py install --project . --runtime codex
+> **v0.1 — experimental.** The local harness passes 11 automated checks. Live Codex and Claude Code integration and a real product pilot are still pending.
 
-Claude Code kullanıyorsan `--runtime claude`, ikisini kullanıyorsan `--runtime both`.
-Windows'ta `python` yerine gerekirse `py -3` kullan.
-Kurulum mevcut AGENTS.md/CLAUDE.md içine yalnızca işaretli kısa bir blok ekler;
-mevcut hook ayarlarını kaybetmeden birleştirir ve çakışan dosyaları değiştirmez.
-Hook'ları güvenilir proje olarak gözden geçirip etkinleştir. Codex/Claude sürümünün
-hook olaylarını desteklediğini doğrula. İlk denemede gerçek prod verisi/secrets verme.
+## The problem
 
-    python .harness/harness.py status
-    python .harness/harness.py task start --id DEMO-01 --scope S3 --risk R3 --title "Grup dersi rezervasyonu" --phase discovery
-    python .harness/harness.py task phase --phase prototype
-    python .harness/harness.py task phase --phase waiting-product
+Coding agents can implement features quickly. The harder questions are:
 
-Ürün onayını gerçekten verdikten sonra agent bunu karar kaydına geçirir:
+- Did the agent understand the business requirement?
+- Are critical invariants preserved when requests race or operations fail?
+- Can the application recover from interrupted work?
+- Were the relevant checks actually executed against the current source?
+- Can another session continue without reconstructing the whole conversation?
 
-    python .harness/harness.py checkpoint --kind product --note "User approved prototype v1 in chat"
-    python .harness/harness.py task phase --phase implementation
-    python .harness/harness.py run --kind build -- dotnet build
-    python .harness/harness.py run --kind integration -- dotnet test
-    python .harness/harness.py verify
-    python .harness/harness.py task complete
+The harness addresses these questions with a small, reusable process layer. Product rules, architecture decisions and evidence remain in the **product repository**, not in the harness itself.
 
-Komutları normalde agent çalıştırır. `run` komutunda ürünün mevcut gerçek build/test
-komutlarını kullan. Çalıştırılan komutun exit code'u ve kaynak fingerprint'i kayıt altına
-alınır. Sadece başarılı komut testin anlamlı olduğunu kanıtlamaz; reviewer ayrıca
-testin gerçekten çalıştığını ve ilgili davranışı doğruladığını inceler.
+## How it works
 
-## Nasıl çalışır?
+```mermaid
+flowchart TD
+    A[User request] --> B{Scope and risk}
+    B -->|Small, clear change| C[Implement proportionately]
+    B -->|New or uncertain feature| D[Product discovery]
+    D --> E[Specification and interactive prototype]
+    E --> F[Human product approval]
+    F --> G[Technical design and vertical tickets]
+    G --> C
+    C --> H[Run relevant checks]
+    H --> I{Fresh evidence?}
+    I -->|Missing or failing| C
+    I -->|Sufficient| J[Review and evidence report]
+    J --> K[Separate release approval]
+```
 
-- Tek kısa yönlendirme, ihtiyaç oldukça açılan [WORKFLOW.md](WORKFLOW.md).
-- Ürün keşfi; gerekirse 45 soru, teknik isimler konusunda insanı meşgul etme.
-- Etkileşimli prototip → ürün onayı → teknik tasarım → spec güncelleme → ticket → implementasyon.
-- Rutin görevlerde keşif, prototip, ticket ve review aşamaları orantılı olarak atlanabilir.
-- Test sayısı hedefi yok. Mevcut testleri kullan, gerçek riskleri doğrula.
-- Stop hook eksik güncel kanıtta devam ister; tekrar sınırı vardır, tamamlandı diye işaretlemez.
-- PreCompact kayıtlı görev ve kararları snapshot'a yazar. PostCompact hatırlatma gösterir.
-  Hook kendi başına konuşmayı semantik olarak anlayamaz; agent önemli kararı **anında**
-  kaydetmelidir. SessionStart/UserPromptSubmit da recovery bağlamını yükler.
-- SessionStart/End, UserPromptSubmit, SubagentStart/Stop, PostToolUse olayları local log.
-  Prompt varsayılan olarak hash + uzunluk; ham prompt taşımak için config'de açık tercih
-  gerekir, redaksiyon garanti değildir. Token sayısı ancak runtime gönderirse ölçülür.
-- Ürün kuralları ürün reposunda; harness yalnızca süreç ve şablonları içerir.
+The full workflow is reserved for meaningful or risky changes. A copy edit does not need a prototype, architecture document, or extensive test suite.
 
-## Güvenlik sınırı
+| Principle | Practice |
+| --- | --- |
+| **Product-first** | Ask about user workflows, business rules and exceptions; leave routine naming and technical implementation to the agent. |
+| **Risk-adaptive** | Classify scope and correctness risk independently. Two requests can violate an invariant even in a 20-user system. |
+| **Evidence over claims** | Record actual command exit codes, source fingerprints and relevant test results. An old successful check does not verify changed code. |
+| **Context that survives sessions** | Keep specs, tickets, consequential decisions and task state close to the product code. |
+| **Minimal infrastructure** | Prefer an existing product stack or a PostgreSQL-first modular monolith; introduce extra infrastructure only for a justified need. |
 
-Hook'lar iyi niyetli agent için koruyucu mekanizmadır, güvenlik sandbox'ı değildir.
-Shell komut analizi dolaylı scriptleri, tüm MCP araçlarını ve tüm platformları
-kapsayamaz. Prod credential'larını agent'a hiç verme; staging ayrı test DB ve
-sentetik/anonymize veriyle çalışsın. CI/release koruması dışarıda uygulanmalı.
-Harness hiçbir prod deployment çalıştırmaz; `release-check` sadece hazırlığı raporlar.
-Private repo dahi gerçek secret, müşteri verisi, log veya prompt arşivi içermez.
+## Quick start
 
-## Dış skill'ler
+Requires **Python 3.10+** and **Git**, plus the normal tooling for your product. The harness itself does not require a running service, Redis, RabbitMQ, or Docker. **Docker is fully compatible with product projects**: keep using your project's existing Docker/Compose configuration and documented test commands.
 
-[UPSTREAM.md](UPSTREAM.md) doğrulanmış/adaptasyon hedefi kaynak listesidir.
-Bu sürüm yerel bağımsız akışı içerir; üçüncü taraf skill'leri otomatik indirip
-çalıştırmaz. İncelenmiş ve sürümü sabitlenmiş dış skill'leri gerektiğinde kullan.
-Bu repo, üçüncü taraf projelerin kendisi değildir.
+Clone the harness beside an existing, preferably disposable, Git project:
 
-## Test ve durum
+```bash
+git clone https://github.com/enisk33/enis-engineering-harness.git engineering-harness
+cd your-product-repo
+python ../engineering-harness/harness.py install --project . --runtime codex
+```
 
-    python -m unittest discover -s tests -v
+For Claude Code, use `--runtime claude`; for both, use `--runtime both`. On Windows, use `py -3` if necessary.
 
-Yerel script testleri; gerçek Codex ve Claude canlı hook uçtan uca testi ilk pilot
-üründe yapılacak. Test raporu ile runtime uyumluluğunu karıştırma.
+The installer merges lifecycle hooks with existing runtime settings, adds a short guidance block to the relevant instruction files, and copies local workflow assets without overwriting conflicting harness files. Review the generated changes and trust the hooks in your client before running them. Hook commands use machine-local interpreter paths, so rerun the installer in a new checkout.
 
-## Pilot notları
+Then open your coding agent in the product repo and describe the work naturally. The agent follows the workflow through the installed instructions and skills.
 
-- `--require build --require concurrency` gibi kategorileri task başında sadece
-  gerçekten gerekliyse ekle. R2–R4 için varsayılan en az bir test kategorisi istenir;
-  R0–R1 için süreç talimatı davranışa uygun kontrol seçtirir.
-- S3 için anlamlı yeni UX belirsizse `--approval-required` kullan; S4 bunu otomatik ister.
-  Checkpoint'i yazmak tek başına insan onayının doğruluğunu kanıtlamaz.
-- `run` komutu raw test çıktısını ekrana verir, kalıcı yerel kanıtta komut, çıkış
-  kodu, süre, çıktı SHA256 ve kaynak fingerprint'i saklar. Exit 0 tek başına
-  anlamlı test demek değildir. Testte hiç vaka çalışmadıysa tamamlandı sayma.
-- Hook'lar mutlak güvenlik değildir. Varsayılan olarak doğrudan git push da
-  engellenir; kullanıcı kendisi push edebilir. UI/CI izinlerini ayrıca düzenle.
-- Hook konfigürasyonu makineye özel interpreter ve dosya yolu kullanır.
-  Farklı makinelerde installer'ı yeniden çalıştır; aynı repo içindeki diğer hook
-  ayarlarını korur. Windows ve farklı shell'lerde pilot şart.
-- Her repo için tek aktif task state'i var; paralel implementer'lar ayrı worktree/
-  yerel state kullanmalı. Task ve spec dosyaları kalıcı proje dokümanlarıdır.
-- Ham prompt kaydı varsayılan kapalı: hash ve uzunluk, task başlığı, seans olayları
-  tutulur; kişisel veri riski yüzünden bilinçli karar vermeden açma. Policy'de
-  açılırsa yalnızca yerel, kısmi redaksiyonlu metin yazılır; redaksiyon tam güvence değildir.
-- Claude PostCompact systemMessage'ı görmezden gelir; v0.1 PostCompact snapshot yazar,
-  Claude PreCompact özet talimatı ve SessionStart/UserPromptSubmit geri yüklemesi
-  kullanılır. Codex PostCompact systemMessage görüntüleme davranışı pilotlanmalıdır.
-- Kullanıcı onayı, token sayımı, review süresi ve production'a kaçan hatalar
-  otomatik uydurulmaz; ölçülemeyen alanlar null. Retro checkpoint ile kaydedilebilir.
+### Example: a group lesson booking feature
+
+The following illustrates the task checkpoints and verification commands the agent can use. A real prototype approval must happen before the corresponding checkpoint is recorded.
+
+```bash
+python .harness/harness.py task start --id BOOKING-01 --scope S3 --risk R3 --title "Group lesson booking" --phase discovery --approval-required --require build
+
+# After product discovery and a working prototype:
+python .harness/harness.py task phase --phase prototype
+python .harness/harness.py task phase --phase waiting-product
+
+# Only after the human actually approves:
+python .harness/harness.py checkpoint --kind product --note "User approved prototype"
+python .harness/harness.py task phase --phase design
+python .harness/harness.py task phase --phase implementation
+
+# Example checks for a .NET product; use your own project's commands:
+python .harness/harness.py run --kind build -- dotnet build
+python .harness/harness.py run --kind integration -- dotnet test
+python .harness/harness.py verify
+python .harness/harness.py task complete
+```
+
+These commands do not generate tests or implement the feature themselves. The agent owns implementation, selects meaningful checks, and records additional required categories when they matter.
+
+## Features
+
+| Capability | v0.1 behavior |
+| --- | --- |
+| Product discovery & approval | Adapted product-focused interview, throwaway prototype guidance, explicit approval checkpoint |
+| Specification & tickets | Local templates for acceptance criteria and independently verifiable vertical slices |
+| Scope & risk policy | S0–S4 scope and R0–R4 risk; risk determines the needed verification, not the number of users |
+| Verification | Run real commands, capture result metadata, invalidate stale evidence, continue on missing checks with a bounded Stop hook |
+| Context recovery | Persist task state and decision checkpoints; snapshot at compaction and use supported recovery hooks |
+| Session telemetry | Local lifecycle events, summarized durations, verification attempts and approval records |
+| Guardrails | Best-effort detection of dangerous commands and protected-file edits; no autonomous release |
+| Architecture guidance | Correctness, recovery, observability, clean code and appropriate data consistency, without speculative scaling |
+
+Testing is deliberately selective. A binding business rule may warrant a realistic concurrency, rollback, idempotency, or authorization test. Cosmetic changes do not require the same checks. Reuse existing tests, avoid framework-level duplicates, and use the appropriate environment for real database behavior.
+
+## Repository layout
+
+```text
+engineering-harness/
+├── harness.py          # Installer, task CLI, hooks and evidence recorder
+├── policy.json         # Risk and verification defaults
+├── WORKFLOW.md         # Agent engineering workflow
+├── UPSTREAM.md         # External skill references and integration status
+├── skills/             # Project-local workflow skills
+├── templates/          # Specification and ticket templates
+├── tests/              # Harness behavior tests
+└── TEST-REPORT.md      # Baseline verification and limitations
+```
+
+An installed product receives `.harness/` and the selected runtime configuration. Local session state and evidence live under ignored `.harness/local/`.
+
+## Verify the harness
+
+Run from this repository:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The current baseline is **11 passing tests**, including installer preservation and idempotence, stale-evidence invalidation, failed-check handling, bounded continuation, product approval, and representative guardrail decisions. These tests exercise local Python/Git behavior and simulated hook payloads; they do not establish live agent compatibility or the quality of another application's tests.
+
+See [TEST-REPORT.md](TEST-REPORT.md) for the exact scope.
+
+## Security and privacy boundaries
+
+Hooks are guardrails, **not a security sandbox or a substitute for access control**. Their pattern matching cannot recognize every indirect script, tool, or deployment path. Use least privilege, separate production credentials, isolated test/staging data, and CI-side release protection. Never expose production credentials or real customer data to the agent.
+
+Raw prompt storage is disabled by default. Local event metadata contains prompt hashes/lengths and task context; optional prompt capture uses best-effort redaction, not a guarantee. Test command output is displayed locally; evidence persists metadata and an output hash. Unknown telemetry remains unknown.
+
+A successful command is not proof of a meaningful test, and a recorded checkpoint is not cryptographic proof of human consent. Independent reviews and real authorization controls remain necessary.
+
+## Current status and next steps
+
+- **Implemented:** portable installer, workflow/skill adaptations, local task and checkpoint state, lifecycle event handlers, evidence recording and validation.
+- **Next:** pilot live hooks in Codex and Claude Code, validate Windows/shell behavior and gather real session statistics.
+- **Later:** evaluate third-party skill integration, improve review and evaluation, and pilot model-based concurrency verification with Microsoft Accordant on a critical module.
+
+External tools are not installed or executed automatically. The [UPSTREAM.md](UPSTREAM.md) catalog distinguishes inspected Matt Pocock adaptations from optional integrations and references.
+
+## Background
+
+Built for pragmatic AI-assisted software engineering: rapid product validation, modest infrastructure, and correctness demonstrated through evidence.
+
+Türkçe süreç dokümanı ve kaynaklar: [WORKFLOW.md](WORKFLOW.md), [UPSTREAM.md](UPSTREAM.md).
