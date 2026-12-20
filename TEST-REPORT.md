@@ -1,9 +1,11 @@
 # v0.1 baseline verification
 Ran `python -m unittest discover -s tests -v` against temporary local Git repos.
-All 11 tests passed. Tests exercise a real subprocess and Git content fingerprint with
+All 12 tests passed. Tests exercise a real subprocess and Git content fingerprint with
 controlled fixture commands (not product tests).
 
 - Install with existing AGENTS guidance and hook settings: preserve/merge, idempotent.
+- Compatibility review: requires initial review, records actual agent review stamp, ignores ordinary
+  code edits, detects updated project instructions and reminds on SessionStart.
 - Existing altered policy: fail without overwriting.
 - Trivial work: no mandatory test matrix.
 - S4 approval phase: missing approval rejected; explicitly simulated checkpoint unlocks.
