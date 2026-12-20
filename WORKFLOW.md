@@ -112,6 +112,17 @@ commands via harness run and provide evidence; do not fake results or weaken tes
 For high-risk work independent spec/correctness review and targeted QA when available; report
 unavailable verification explicitly. Trace each critical rule to actual evidence or not verified.
 
+## Final integration and CI regression
+During implementation run targeted affected checks per ticket; do not repeat the full suite
+for every small edit. After a substantive multi-ticket feature is integrated, run the project's
+existing full automated regression suite and build on the combined revision in a safe environment.
+Before a release, do the same for the exact candidate revision and perform required exploratory
+checks. Use existing Docker/Compose or isolated test/staging setup if configured. No live data.
+Existing CI should independently run its configured tests on authorized PRs/merges; inspect actual
+triggers/check outcomes and the tested revision rather than assuming CI is configured or green.
+Do not modify protected CI files, weaken tests, or treat a local pass as a CI pass. Report missing,
+failed, skipped or unavailable suites with reasons; fix failures or record blockers before release.
+
 ## Evidence and completion
 Use task CLI for implementation stage, select required command categories based on risk.
 Stop hook reminds agent to finish missing checks, bounded retry, no infinite loop. If waiting
