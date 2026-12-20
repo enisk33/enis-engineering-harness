@@ -57,6 +57,17 @@ Real DB tests must use isolated test DB or synthetic/anonymized staging. Never t
 with real data or production credentials. No mandatory containers; use safe real DB if available.
 Respect user's existing clean-code skill; prefer simple deep modules and established style.
 
+## Database review (when relevant)
+When schema, indexes or meaningful queries change, review query patterns, filters/joins,
+ordering, pagination, N+1 behavior and existing indexes. Add indexes only when justified by
+query needs or integrity constraints; a sequential scan is not automatically a problem.
+If query performance matters or the plan is uncertain, inspect actual generated SQL and use
+EXPLAIN; use EXPLAIN (ANALYZE, BUFFERS) only for verified safe read-only queries against an
+isolated, representative test database or synthetic staging. ANALYZE executes the query;
+never run it on production or use it blindly on writes. Record environment, data scale,
+relevant plan observations and any index changes in the evidence report. If unavailable,
+report not verified. No mandatory query-plan tests or automatic EXPLAIN hook on every task.
+
 ## Spec -> tickets -> implementation
 Use the relevant spec and current code. Make independently verifiable vertical slices with IDs,
 outcome, acceptance examples, blocking dependencies and references. No horizontal controller/
