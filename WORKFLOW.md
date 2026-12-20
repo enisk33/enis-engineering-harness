@@ -93,6 +93,10 @@ tickets default; publish externally only in explicitly authorized tracker. Keep 
 No per-ticket human approval. Agent owns routine design. Read only ticket-relevant context.
 Fresh independent reviewer/QA if runtime permits; avoid merging conflicting shared changes.
 Never report independence if same agent reviewed itself. No forced agent swarm.
+For substantive multi-ticket implementation use the local implement-spec skill. Main agent owns
+integration, delegates only safe independent vertical slices, uses isolated worktrees when parallel,
+and verifies the merged source. Check semantic conflicts as well as Git conflicts. Use remote PRs
+only when the project workflow and user authorize publication; honor existing push/CI safeguards.
 
 ## Testing and correctness (short policy)
 Write necessary behavior tests, not tests for their own sake. Prefer the cheapest reliable seam;
