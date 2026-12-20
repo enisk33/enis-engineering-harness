@@ -99,7 +99,10 @@ Evidence report: rule/expected behavior, test or exploratory scenario, exact com
 revision/source fingerprint, log reference, environment, limitations and remaining unknowns.
 For runtime observability evidence use actual failure scenario, response/log correlation,
 redaction checks where relevant. No self-declared green without execution. For trivial edit
-one sentence suffices. Release only after separate explicit approval and independent CI access
+one sentence suffices. For ticketed work, update the same ticket with actual test/check references,
+Turkish behavior descriptions (unless project explicitly uses another language), status and evidence.
+Keep planned acceptance criteria separate from executed results; do not infer per-test passes from
+aggregate results alone. Release only after separate explicit approval and independent CI access
 controls; cannot infer approval from prototype or a completed ticket.
 
 ## Decision checkpoint, context recovery and session telemetry
