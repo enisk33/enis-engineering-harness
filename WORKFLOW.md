@@ -4,6 +4,23 @@ Start by reading only relevant project docs, existing conventions, active spec/t
 .harness/local/state.json. Never read all docs or external skills by default. Existing user work
 is not yours to overwrite. If this is a question, answer without creating a task.
 
+## Existing project compatibility (onboarding and material rule changes)
+Before implementing the first task in an existing project, run harness compatibility and
+review the relevant project instructions (AGENTS.md, CLAUDE.md, CONTEXT.md, local skills,
+existing ADRs and applicable repo configuration). Do not read unrelated docs or secrets.
+Classify actual conflicts, duplication and ownership of rules. Product facts and confirmed ADRs
+belong to the project; harness defaults are not instructions to rewrite its architecture.
+Respect runtime instruction precedence and explicit user/product decisions; never silently
+choose between conflicting business rules or relax release/production safeguards.
+Keep project-specific instructions, established Docker/CI/tooling and existing skill behavior
+unless a change is justified and authorized. Ask only about material unresolved conflicts;
+propose small non-destructive instruction changes rather than overwriting existing documents.
+Record a concise local compatibility review (reviewed sources, resolved conflicts, retained
+decisions and remaining blockers) via harness compatibility --record --note "..." after actual
+review. Do not record unresolved material conflicts as resolved; block the affected work until clarified. If changed instructions are
+detected, review only the changed/relevant rules and refresh the record. If no material change,
+do not repeat onboarding. This is an agent judgment check, not an automated semantic validator.
+
 ## Scope and routing
 - S0 trivial presentation/text: direct edit, proportionate visual/build check.
 - S1 maintenance: reproduce if bug, targeted regression, direct implementation.
